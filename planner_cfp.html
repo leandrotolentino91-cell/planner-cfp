@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planner CFP</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;font-size:14px;padding:16px}
+  h1{font-size:18px;font-weight:600;margin-bottom:4px}
+  .subtitle{font-size:12px;color:#888;margin-bottom:16px}
+  .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:20px}
+  @media(min-width:600px){.metrics{grid-template-columns:repeat(4,1fr)}}
+  .metric{background:#fff;border-radius:10px;padding:12px 14px;border:0.5px solid #e0e0e0}
+  .metric-label{font-size:11px;color:#888;margin-bottom:4px}
+  .metric-val{font-size:22px;font-weight:600;color:#1a1a1a}
+  .metric-sub{font-size:10px;color:#aaa;margin-top:2px}
+  .progress-wrap{background:#fff;border-radius:10px;padding:14px;margin-bottom:20px;border:0.5px solid #e0e0e0}
+  .progress-label{display:flex;justify-content:space-between;font-size:12px;color:#666;margin-bottom:8px}
+  .progress-bar{height:8px;background:#eee;border-radius:4px;overflow:hidden}
+  .progress-fill{height:100%;background:#185FA5;border-radius:4px;transition:width .4s}
+  .week-wrap{background:#fff;border-radius:10px;padding:14px;margin-bottom:20px;border:0.5px solid #e0e0e0}
+  .week-nav{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .week-nav button{padding:4px 14px;font-size:12px;border:0.5px solid #ccc;border-radius:8px;background:transparent;cursor:pointer;color:#1a1a1a}
+  .week-label{font-size:13px;font-weight:600;color:#1a1a1a}
+  .week-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  @media(min-width:500px){.week-grid{grid-template-columns:repeat(6,1fr)}}
+  .day-col{border:0.5px solid #e0e0e0;border-radius:8px;overflow:hidden}
+  .day-col.rest{opacity:.4}
+  .day-head{padding:5px 7px;background:#f9f9f7;border-bottom:0.5px solid #e0e0e0;font-size:10px;font-weight:600;color:#666}
+  .day-body{padding:7px}
+  .day-num{font-size:9px;color:#aaa;margin-bottom:2px}
+  .day-tag{display:inline-block;font-size:8px;padding:1px 5px;border-radius:8px;margin-bottom:4px;font-weight:600}
+  .day-topic{font-size:10px;color:#333;line-height:1.35;margin-bottom:6px;min-height:28px}
+  .check-btn{width:100%;padding:4px 0;font-size:10px;border:0.5px solid #ccc;border-radius:6px;background:transparent;cursor:pointer;color:#666}
+  .check-btn.done{background:#e8f5e9;border-color:#a5d6a7;color:#2e7d32}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .section-title{font-size:12px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.04em}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .filter-btn{padding:4px 12px;font-size:11px;border:0.5px solid #ccc;border-radius:16px;background:transparent;cursor:pointer;color:#666}
+  .filter-btn.active{background:#E6F1FB;border-color:#85B7EB;color:#185FA5}
+  .items-grid{display:grid;grid-template-columns:1fr;gap:6px;margin-bottom:24px}
+  @media(min-width:500px){.items-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:800px){.items-grid{grid-template-columns:repeat(3,1fr)}}
+  .item-card{background:#fff;border:0.5px solid #e0e0e0;border-radius:8px;padding:10px 12px;display:flex;align-items:flex-start;gap:8px;cursor:pointer;transition:background .15s}
+  .item-card:active{background:#f5f5f3}
+  .item-card.done{border-color:#a5d6a7;background:#f1faf1}
+  .item-check{width:18px;height:18px;border-radius:50%;border:1.5px solid #ccc;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#2e7d32}
+  .item-card.done .item-check{background:#e8f5e9;border-color:#a5d6a7}
+  .item-tag{font-size:9px;font-weight:600;margin-bottom:2px}
+  .item-name{font-size:12px;color:#1a1a1a;line-height:1.4}
+  .item-card.done .item-name{color:#888;text-decoration:line-through}
+  .reset-btn{padding:4px 12px;font-size:11px;border:0.5px solid #f5c4b3;border-radius:8px;background:transparent;cursor:pointer;color:#993C1D}
+  footer{text-align:center;font-size:10px;color:#bbb;margin-top:8px;padding-bottom:16px}
+</style>
+</head>
+<body>
+
+<h1>Planner CFP 2026</h1>
+<p class="subtitle">CFP Rafael Toro · 62 itens · 6 sessões/semana · 30 min cada</p>
+
+<div class="metrics" id="metrics"></div>
+
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span>Progresso geral</span>
+    <span id="pct-label">0%</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+</div>
+
+<div class="week-wrap">
+  <div class="week-nav">
+    <button onclick="changeWeek(-1)">&#8592;</button>
+    <span class="week-label" id="week-label"></span>
+    <button onclick="changeWeek(1)">&#8594;</button>
+  </div>
+  <div class="week-grid" id="week-grid"></div>
+</div>
+
+<div class="section-head">
+  <span class="section-title">Todos os itens</span>
+  <button class="reset-btn" onclick="resetAll()">limpar tudo</button>
+</div>
+<div class="filters" id="filters"></div>
+<div class="items-grid" id="items-grid"></div>
+
+<footer>Progresso salvo automaticamente no dispositivo</footer>
+
+<script>
+const ITEMS = [
+  {n:1,name:'Aula inaugural – CFP',type:'aula',mod:'M1'},
+  {n:2,name:'Sistema financeiro',type:'aula',mod:'M1'},
+  {n:3,name:'Economia',type:'aula',mod:'M1'},
+  {n:4,name:'Finanças',type:'aula',mod:'M1'},
+  {n:5,name:'Planejamento de aposentadoria I',type:'aula',mod:'M4'},
+  {n:6,name:'Planejamento de aposentadoria II',type:'aula',mod:'M4'},
+  {n:7,name:'Análise de projetos',type:'aula',mod:'M1'},
+  {n:8,name:'Revisão I',type:'revisao',mod:''},
+  {n:9,name:'Planejamento de seguros & gestão de risco I',type:'aula',mod:'M5'},
+  {n:10,name:'Planejamento de seguros & gestão de risco II',type:'aula',mod:'M5'},
+  {n:11,name:'Planejamento tributário I',type:'aula',mod:'M6'},
+  {n:12,name:'Planejamento tributário II',type:'aula',mod:'M6'},
+  {n:13,name:'Tributação de rendimentos no exterior',type:'aula',mod:'M6'},
+  {n:14,name:'Revisão II',type:'revisao',mod:''},
+  {n:15,name:'Planejamento patrimonial & sucessório I',type:'aula',mod:'M7'},
+  {n:16,name:'Planejamento patrimonial & sucessório II',type:'aula',mod:'M7'},
+  {n:17,name:'Código de ética da planejar',type:'aula',mod:'M1'},
+  {n:18,name:'Gestão financeira I',type:'aula',mod:'M2'},
+  {n:19,name:'Gestão financeira II',type:'aula',mod:'M2'},
+  {n:20,name:'Revisão III',type:'revisao',mod:''},
+  {n:21,name:'Renda fixa I',type:'aula',mod:'M3'},
+  {n:22,name:'Renda fixa II',type:'aula',mod:'M3'},
+  {n:23,name:'Renda variável I',type:'aula',mod:'M3'},
+  {n:24,name:'Renda variável II',type:'aula',mod:'M3'},
+  {n:25,name:'Fundos de investimentos',type:'aula',mod:'M3'},
+  {n:26,name:'Revisão IV',type:'revisao',mod:''},
+  {n:27,name:'Investimentos alternativos & no exterior',type:'aula',mod:'M3'},
+  {n:28,name:'Derivativos',type:'aula',mod:'M3'},
+  {n:29,name:'Gestão de carteiras I',type:'aula',mod:'M3'},
+  {n:30,name:'Gestão de carteiras II',type:'aula',mod:'M3'},
+  {n:31,name:'Tributação de produtos',type:'aula',mod:'M6'},
+  {n:32,name:'Revisão V',type:'revisao',mod:''},
+  {n:33,name:'Finanças comportamentais',type:'aula',mod:'M8'},
+  {n:34,name:'Psicologia no planejamento financeiro',type:'aula',mod:'M8'},
+  {n:35,name:'Lei e compliance',type:'aula',mod:'M1'},
+  {n:36,name:'Planejamento financeiro',type:'aula',mod:'M1'},
+  {n:37,name:'Competências & habilidades do planejador',type:'aula',mod:'M1'},
+  {n:38,name:'Simulado I',type:'simulado',mod:''},
+  {n:39,name:'Revisão planejamento de aposentadoria',type:'revisao',mod:'M4'},
+  {n:40,name:'Revisão economia & sistema financeiro',type:'revisao',mod:'M1'},
+  {n:41,name:'Revisão renda fixa',type:'revisao',mod:'M3'},
+  {n:42,name:'Revisão renda variável',type:'revisao',mod:'M3'},
+  {n:43,name:'Resumo planejamento patrimonial & sucessório',type:'revisao',mod:'M7'},
+  {n:44,name:'Simulado III',type:'simulado',mod:''},
+  {n:45,name:'Resumo fundamentos de finanças',type:'revisao',mod:'M1'},
+  {n:46,name:'Revisão investimentos alternativos & imóveis',type:'revisao',mod:'M3'},
+  {n:47,name:'Revisão código de ética da planejar',type:'revisao',mod:'M1'},
+  {n:48,name:'Resumo planejamento de seguros & gestão',type:'revisao',mod:'M5'},
+  {n:49,name:'Resumo tributação de produtos de investimentos',type:'revisao',mod:'M6'},
+  {n:50,name:'Simulado V',type:'simulado',mod:''},
+  {n:51,name:'Revisão planejamento financeiro',type:'revisao',mod:'M1'},
+  {n:52,name:'Revisão gestão de carteiras',type:'revisao',mod:'M3'},
+  {n:53,name:'Revisão gestão financeira',type:'revisao',mod:'M2'},
+  {n:54,name:'Revisão planejamento fiscal',type:'revisao',mod:'M6'},
+  {n:55,name:'Resumo planejamento sucessório',type:'revisao',mod:'M7'},
+  {n:56,name:'Pré-prova geral',type:'revisao',mod:''},
+  {n:57,name:'Descomplica CFP',type:'extra',mod:''},
+  {n:58,name:'Podcasts',type:'extra',mod:''},
+  {n:59,name:'Mentorias CFP Ex 52 – Psicólogo Akim Neto',type:'extra',mod:''},
+  {n:60,name:'Revisões CFP – Ex 52',type:'extra',mod:''},
+  {n:61,name:'Introdução HP-12C',type:'extra',mod:''},
+  {n:62,name:'Matemática financeira 2026',type:'extra',mod:''},
+];
+
+const TYPE_CFG = {
+  aula:    {bg:'#E6F1FB',color:'#185FA5',label:'aula'},
+  revisao: {bg:'#EAF3DE',color:'#3B6D11',label:'revisão'},
+  simulado:{bg:'#FAEEDA',color:'#854F0B',label:'simulado'},
+  extra:   {bg:'#F1EFE8',color:'#5F5E5A',label:'extra'},
+};
+const DAYS = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const STUDY_DAYS = [0,1,2,3,4,5];
+const LS_KEY = 'cfp_planner_done';
+const LS_WEEK = 'cfp_planner_week';
+
+let done = JSON.parse(localStorage.getItem(LS_KEY)||'{}');
+let week = parseInt(localStorage.getItem(LS_WEEK)||'0');
+let filter = 'todos';
+
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(done)); localStorage.setItem(LS_WEEK, week); }
+function totalDone(){ return Object.values(done).filter(Boolean).length; }
+function pct(){ return Math.round(totalDone()/ITEMS.length*100); }
+function weeksLeft(){ return Math.max(0, Math.ceil((ITEMS.length-totalDone())/6)); }
+
+function renderMetrics(){
+  document.getElementById('metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Concluídas</div><div class="metric-val">${totalDone()}</div><div class="metric-sub">de ${ITEMS.length} itens</div></div>
+    <div class="metric"><div class="metric-label">Progresso</div><div class="metric-val">${pct()}%</div><div class="metric-sub">do conteúdo</div></div>
+    <div class="metric"><div class="metric-label">Horas</div><div class="metric-val">${Math.round(totalDone()*0.5)}</div><div class="metric-sub">sessões × 30 min</div></div>
+    <div class="metric"><div class="metric-label">Semanas restantes</div><div class="metric-val">${weeksLeft()}</div><div class="metric-sub">no ritmo atual</div></div>
+  `;
+  const p=pct();
+  document.getElementById('pct-label').textContent=p+'%';
+  document.getElementById('progress-fill').style.width=p+'%';
+}
+
+function getWeekDates(offset){
+  const now=new Date();
+  const dow=now.getDay();
+  const monday=new Date(now);
+  monday.setDate(now.getDate()-(dow===0?6:dow-1)+offset*7);
+  return Array.from({length:7},(_,i)=>{ const d=new Date(monday); d.setDate(monday.getDate()+i); return d; });
+}
+
+function renderWeek(){
+  const dates=getWeekDates(week);
+  const monday=dates[0], sunday=dates[6];
+  const fmt=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+  document.getElementById('week-label').textContent=`Semana ${fmt(monday)} – ${fmt(sunday)}`;
+  const startIdx=week*6;
+  document.getElementById('week-grid').innerHTML=dates.map((d,i)=>{
+    const isStudy=STUDY_DAYS.includes(i);
+    const item=isStudy?ITEMS[startIdx+STUDY_DAYS.indexOf(i)]:null;
+    if(!isStudy||!item) return `<div class="day-col rest"><div class="day-head">${DAYS[i]}</div><div class="day-body" style="font-size:10px;color:#bbb;text-align:center;padding:10px 4px">descanso</div></div>`;
+    const tc=TYPE_CFG[item.type];
+    const isDone=done[item.n];
+    return `<div class="day-col">
+      <div class="day-head">${DAYS[i]}</div>
+      <div class="day-body">
+        <div class="day-num">#${item.n}</div>
+        <span class="day-tag" style="background:${tc.bg};color:${tc.color}">${tc.label}${item.mod?' '+item.mod:''}</span>
+        <div class="day-topic">${item.name}</div>
+        <button class="check-btn ${isDone?'done':''}" onclick="toggleItem(${item.n})">${isDone?'&#10003; feito':'marcar feito'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderFilters(){
+  const types=['todos','aula','revisao','simulado','extra'];
+  const labels={todos:'todos',aula:'aulas',revisao:'revisões',simulado:'simulados',extra:'extras'};
+  document.getElementById('filters').innerHTML=types.map(t=>`<button class="filter-btn ${filter===t?'active':''}" onclick="setFilter('${t}')">${labels[t]}</button>`).join('');
+}
+
+function renderItems(){
+  const list=filter==='todos'?ITEMS:ITEMS.filter(i=>i.type===filter);
+  document.getElementById('items-grid').innerHTML=list.map(item=>{
+    const tc=TYPE_CFG[item.type];
+    const isDone=done[item.n];
+    return `<div class="item-card ${isDone?'done':''}" onclick="toggleItem(${item.n})">
+      <div class="item-check">${isDone?'&#10003;':''}</div>
+      <div>
+        <div class="item-tag" style="color:${tc.color}">#${item.n} ${tc.label}${item.mod?' · '+item.mod:''}</div>
+        <div class="item-name">${item.name}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleItem(n){ done[n]=!done[n]; save(); render(); }
+function changeWeek(d){ week+=d; save(); renderWeek(); }
+function setFilter(f){ filter=f; renderFilters(); renderItems(); }
+function resetAll(){ if(confirm('Limpar todo o progresso?')){ done={}; save(); render(); } }
+function render(){ renderMetrics(); renderWeek(); renderFilters(); renderItems(); }
+render();
+</script>
+</body>
+</html>
